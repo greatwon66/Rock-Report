@@ -292,13 +292,6 @@
       players = data.map(fromRow).filter((player) => player.id && player.gamertag);
       render();
     }
-    async function lookup() {
-      throw new Error("GitHub Pages can't reach EA. The sheet script sits on that call for 6 minutes, and those runs can't be cancelled. Add and refresh on the hosted Scouting Board. This page only shows the sheet.");
-    }
-    async function savePulled(id, pulled) {
-      const result = await api({ action: "update", id, updates: sheetUpdates(pulled) });
-      if (!result || result.success === false) throw new Error((result && result.error) || "The sheet rejected that change.");
-    }
     function setBusy(on) {
       busy = on;
       document.getElementById("add-player").disabled = on;
@@ -319,11 +312,9 @@
       setBusy(true);
       setStatus("");
       try {
-        const pulled = await lookup(gamertag, club, platform);
         const id = String(Date.now());
-        const added = await api({ action: "add", player: { id, gamertag, platform, club: pulled.club || club } });
+        const added = await api({ action: "add", player: { id, gamertag, platform, club } });
         if (!added || added.success === false) throw new Error((added && added.error) || "The sheet rejected that player.");
-        await savePulled(id, pulled);
         document.getElementById("gamertag").value = "";
         await load();
       } catch (err) {
@@ -333,39 +324,11 @@
         render();
       }
     }
-    async function refreshOne(player) {
-      const pulled = await lookup(player.gamertag, "", player.platform);
-      await savePulled(player.id, pulled);
-    }
-    async function onRefresh(id) {
-      const player = players.find((item) => item.id === id);
-      if (!player) return;
-      setBusy(true);
-      setStatus("");
-      try {
-        await refreshOne(player);
-        await load();
-      } catch (err) {
-        setStatus(err.message || "Refresh failed.");
-      } finally {
-        setBusy(false);
-        render();
-      }
+    async function onRefresh() {
+      setStatus("Stats can't be refreshed from GitHub Pages. Open the hosted Scouting Board and refresh there.");
     }
     async function onRefreshAll() {
-      if (!players.length) return;
-      setBusy(true);
-      setStatus("");
-      let failed = 0;
-      for (const player of players) {
-        try { await refreshOne(player); }
-        catch (err) { failed += 1; }
-      }
-      try { await load(); }
-      catch (err) { setStatus(err.message || "Could not load the board."); }
-      if (failed) setStatus(failed + " didn't update.");
-      setBusy(false);
-      render();
+      onRefresh();
     }
     async function onRemove(id) {
       const player = players.find((item) => item.id === id);
