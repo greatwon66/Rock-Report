@@ -141,7 +141,10 @@ function unchunk(src) {
 function parseHttp(bytes) {
   const text = new TextDecoder().decode(bytes);
   const split = text.indexOf("\r\n\r\n");
-  if (split < 0) throw new Error("EA returned an empty response.");
+  if (split < 0) {
+    const preview = text.replace(/\s+/g, " ").trim().slice(0, 80);
+    throw new Error(preview ? "EA returned an unreadable response: " + preview : "EA returned an empty response.");
+  }
   const head = text.slice(0, split);
   const status = Number((head.split("\r\n")[0] || "").split(" ")[1] || 0);
   let body = text.slice(split + 4);
@@ -151,7 +154,10 @@ function parseHttp(bytes) {
 }
 
 async function eaGetSocket(connect, pathAndQuery) {
-  const socket = connect("proclubs.ea.com:443", { secureTransport: "on" });
+  const socket = connect(
+    { hostname: "proclubs.ea.com", port: 443 },
+    { secureTransport: "on", allowHalfOpen: true },
+  );
   const request = [
     "GET /api/nhl/" + pathAndQuery + " HTTP/1.1",
     "Host: proclubs.ea.com",
@@ -170,21 +176,22 @@ async function eaGetSocket(connect, pathAndQuery) {
     "",
     "",
   ].join("\r\n");
-  const writer = socket.writable.getWriter();
-  await writer.write(new TextEncoder().encode(request));
-  await writer.close();
   const reader = socket.readable.getReader();
+  const writer = socket.writable.getWriter();
   const chunks = [];
-  const timer = setTimeout(() => reader.cancel(), 15000);
-  try {
+  const reading = (async () => {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       chunks.push(value);
     }
-  } finally {
-    clearTimeout(timer);
-  }
+  })();
+  await writer.write(new TextEncoder().encode(request));
+  await writer.close();
+  await Promise.race([
+    reading,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("EA timed out.")), 15000)),
+  ]);
   const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
   const bytes = new Uint8Array(total);
   let offset = 0;
@@ -215,27 +222,19 @@ async function eaGet(pathAndQuery) {
 
 async function searchMembers(gamertag, platform) {
   const query = new URLSearchParams({ platform, memberName: gamertag });
-  try {
-    const res = await fetch("https://stats.chelhead.com/search-members?" + query, {
-      headers: {
-        Accept: "application/json",
-        "User-Agent": EA_HEADERS["User-Agent"],
-        Origin: "https://chelhead.com",
-        Referer: "https://chelhead.com/",
-      },
-      signal: AbortSignal.timeout(15000),
-    });
-    if (res.ok) {
-      const body = await res.json();
-      if (Array.isArray(body.members)) return body;
-    }
-  } catch {
-    /* EA search is the fallback. */
-  }
-  const fallback = await eaGet(
-    "members/search?platform=" + encodeURIComponent(platform) + "&memberName=" + encodeURIComponent(gamertag),
-  );
-  return { members: fallback.members || [], playerClubs: {} };
+  const res = await fetch("https://stats.chelhead.com/search-members?" + query, {
+    headers: {
+      Accept: "application/json",
+      "User-Agent": EA_HEADERS["User-Agent"],
+      Origin: "https://chelhead.com",
+      Referer: "https://chelhead.com/",
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error("The stat index returned " + res.status + ".");
+  const body = await res.json();
+  if (!Array.isArray(body.members)) throw new Error("The stat index returned nothing.");
+  return body;
 }
 
 async function findClub(clubName, platform) {
@@ -290,7 +289,7 @@ async function pullFromClub(gamertag, clubId, clubName, platform) {
   if (!found || !found.member) {
     throw new Error("“" + gamertag + "” is not on " + clubName + "." + rosterHint(found && found.names));
   }
-  return finish(found.member, clubId, clubName, false); 
+  return finish(found.member, clubId, clubName, false);
 }
 
 async function pullByGamertag(gamertag, platform) {
@@ -306,21 +305,11 @@ async function pullByGamertag(gamertag, platform) {
   const linked = member.blazeId && found.playerClubs ? found.playerClubs[member.blazeId] : null;
   const clubId = linked && linked.clubId != null ? String(linked.clubId) : "";
   const clubName = linked && linked.clubName ? String(linked.clubName).trim() : "";
-  if (clubId) {
-    try {
-      return await pullFromClub(gamertag, clubId, clubName || "that club", platform);
-    } catch (err) {
-      if (String(err && err.message || err).indexOf("is not on") < 0) throw err;
-    }
-  }
   return finish(member, clubId, clubName, true);
 }
 
 export async function pullPlayerStats(gamertag, clubName, platform) {
-  const trimmed = String(clubName || "").trim();
-  if (!trimmed) return pullByGamertag(gamertag, platform);
-  const club = await findClub(trimmed, platform);
-  return pullFromClub(gamertag, club.clubId, club.name || trimmed, platform);
+  return pullByGamertag(gamertag, platform);
 }
 
 export async function onRequestPost(context) {
