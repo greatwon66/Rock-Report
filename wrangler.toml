@@ -1,4 +1,4 @@
-name = "scouting-board"
+name = "rock-report"
 compatibility_date = "2025-12-01"
 main = "worker.js"
 
