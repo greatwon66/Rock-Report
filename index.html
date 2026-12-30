@@ -1,337 +1,533 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chel Scout Dashboard</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scouting Board</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
   <style>
-    :root { --bg:#0f1419; --card:#1a2332; --border:#2d3a4f; --text:#e7ecf3; --muted:#8b9cb3; --accent:#3b82f6; --accent-hover:#2563eb; --good:#22c55e; }
+    :root {
+      --bg: #0c1218;
+      --surface: #15202b;
+      --fg: #e7eef6;
+      --muted: #8ea0b3;
+      --line: #2a3c4e;
+      --ice: #3ec6ff;
+      --ink: #06202c;
+      --bad: #ff6b6b;
+      color-scheme: dark;
+    }
     * { box-sizing: border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
-    .container { max-width:1400px; margin:0 auto; padding:1.5rem; }
-    header { margin-bottom:1.5rem; }
-    h1 { margin:0 0 .25rem; font-size:1.75rem; }
-    .subtitle { color:var(--muted); margin:0; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.25rem; margin-bottom:1.25rem; }
-    .row { display:flex; gap:.75rem; flex-wrap:wrap; align-items:end; }
-    label { display:block; font-size:.85rem; color:var(--muted); margin-bottom:.25rem; }
-    input,select,button { font:inherit; padding:.5rem .75rem; border-radius:8px; border:1px solid var(--border); background:#0f1724; color:var(--text); }
-    input:focus,select:focus { outline:2px solid var(--accent); border-color:transparent; }
-    button { background:var(--accent); border:none; color:white; cursor:pointer; font-weight:500; }
-    button:hover { background:var(--accent-hover); }
-    button.secondary { background:transparent; border:1px solid var(--border); color:var(--text); }
-    button.danger { background:#dc2626; }
-    button.small { padding:.25rem .5rem; font-size:.8rem; }
-    button:disabled { opacity:.6; cursor:not-allowed; }
-    table { width:100%; border-collapse:collapse; font-size:.9rem; }
-    th,td { padding:.6rem .5rem; text-align:left; border-bottom:1px solid var(--border); }
-    th { color:var(--muted); font-weight:500; cursor:pointer; user-select:none; }
-    th:hover { color:var(--text); }
-    tr:hover { background:rgba(59,130,246,.08); }
-    .score { font-weight:600; color:var(--good); }
-    .links a { color:var(--accent); text-decoration:none; margin-right:.5rem; }
-    .links a:hover { text-decoration:underline; }
-    .weights { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:.75rem; }
-    .weight-item { display:flex; flex-direction:column; }
-    .muted { color:var(--muted); font-size:.85rem; }
-    .empty { text-align:center; padding:2rem; color:var(--muted); }
-    .status { font-size:.85rem; color:var(--muted); margin-top:.5rem; min-height:1.2em; white-space:pre-wrap; }
-    @media (max-width:768px) { .container{padding:1rem;} table{font-size:.8rem;} th,td{padding:.4rem .25rem;} }
+    html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Source Sans 3", system-ui, sans-serif; line-height: 1.5; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+    main { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: flex; flex-direction: column; gap: 1.5rem; }
+    h1, h2 { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; letter-spacing: 0.02em; margin: 0; }
+    h1 { font-size: 3rem; line-height: 1; }
+    h2 { font-size: 1.8rem; }
+    header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; }
+    .pill, .add, .icon {
+      min-height: 2.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--fg);
+      padding: 0 1rem;
+      font-weight: 600;
+    }
+    .add { border: 0; border-radius: 0.6rem; background: var(--ice); color: var(--ink); padding: 0 1.25rem; }
+    form { display: grid; gap: 0.75rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+    label { display: grid; gap: 0.25rem; min-width: 0; color: var(--muted); font-size: 0.9rem; }
+    input, select { min-height: 2.75rem; width: 100%; min-width: 0; border-radius: 0.6rem; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 0 0.75rem; }
+    input:focus, select:focus { outline: none; border-color: var(--ice); }
+    #status { margin: 0; color: var(--bad); font-size: 0.9rem; }
+    #status:empty { display: none; }
+    .layout { display: flex; flex-direction: column; gap: 1.5rem; }
+    .board { order: 1; display: grid; gap: 1.5rem; }
+    .order { order: 2; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); padding: 0.75rem; }
+    .order-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+    .text { background: none; border: 0; color: var(--ice); padding: 0.5rem; font-weight: 600; }
+    ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+    .stat-row, .card, .group { min-width: 0; }
+    .stat-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--bg); padding: 0.15rem 0.35rem; }
+    .stat-row.dragging { border-color: var(--ice); }
+    .rank-no { width: 1.5rem; color: var(--ice); font-family: "Barlow Condensed", sans-serif; font-size: 1.5rem; }
+    .grip, .nudge, .icon { width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--muted); padding: 0; }
+    .icon { border: 1px solid var(--line); border-radius: 0.6rem; color: var(--fg); }
+    .icon.bad { color: var(--bad); }
+    .nudges { display: flex; }
+    .group { display: grid; gap: 0.75rem; }
+    .cards { display: grid; gap: 0.75rem; }
+    .card { border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); padding: 1rem; }
+    .card-top { display: flex; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .who { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+    .who h3 { margin: 0; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .place { color: var(--ice); font-family: "Barlow Condensed", sans-serif; font-size: 1.8rem; line-height: 1; }
+    .meta { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .actions { display: flex; gap: 0.5rem; flex: none; }
+    .cols, .line { display: grid; grid-template-columns: minmax(0, 1fr) auto 4rem; gap: 0 0.75rem; align-items: baseline; }
+    .cols { color: var(--muted); font-size: 0.75rem; }
+    .cols span:nth-child(2), .line b { text-align: right; }
+    .line { border-top: 1px solid var(--line); padding: 0.45rem 0; }
+    .line b { font-weight: 700; }
+    .line .pg { text-align: right; color: var(--ice); font-size: 0.9rem; }
+    .hint { color: var(--muted); font-size: 0.75rem; font-weight: 400; margin-left: 0.4rem; }
+    @media (min-width: 640px) {
+      form { grid-template-columns: 1.2fr 1fr auto auto; align-items: end; }
+    }
+    @media (min-width: 1024px) {
+      .layout { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: start; }
+      .board { order: 2; }
+      .order { order: 1; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+    }
+    @media (min-width: 1280px) {
+      .cards { grid-template-columns: 1fr 1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>Chel Scout Dashboard</h1>
-      <p class="subtitle">Shared via Google Sheet. Fetch stats directly from EA.</p>
+  <main>
+    <header class="top">
+      <h1>Scouting Board</h1>
+      <button class="pill" id="refresh-all" type="button">Refresh all</button>
     </header>
-
-    <div class="card">
-      <h2 style="margin-top:0">Add Player</h2>
-      <div class="row">
-        <div>
-          <label>Gamertag</label>
-          <input id="gamertag" type="text" placeholder="e.g. Greatwon66" style="min-width:180px;">
-        </div>
-        <div>
-          <label>Club Name</label>
-          <input id="club" type="text" placeholder="e.g. SLAMPIGGz" style="min-width:160px;">
-        </div>
-        <div>
-          <label>Platform</label>
-          <select id="platform">
-            <option value="common-gen5">Xbox / PS5 (current gen)</option>
-            <option value="common-gen4">Xbox One / PS4</option>
-          </select>
-        </div>
-        <div>
-          <label>&nbsp;</label>
-          <button id="addBtn" onclick="addPlayer()">Add Player</button>
-        </div>
-      </div>
-      <div id="status" class="status"></div>
+    <form id="add-form">
+      <label>Gamertag<input id="gamertag" autocomplete="off" required></label>
+      <label>Club<input id="club" name="lookup-club" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+      <label>Platform
+        <select id="platform">
+          <option value="common-gen5">Current gen</option>
+          <option value="common-gen4">Last gen</option>
+        </select>
+      </label>
+      <button class="add" id="add-player" type="submit">Add</button>
+    </form>
+    <p id="status" role="status"></p>
+    <div class="layout">
+      <section class="order" id="order"></section>
+      <div class="board" id="board"></div>
     </div>
-
-    <div class="card">
-      <h2 style="margin-top:0">Ranking Weights</h2>
-      <p class="muted">Weights are saved in this browser only. Higher = more important.</p>
-      <div class="weights" id="weights"></div>
-      <div style="margin-top:1rem;">
-        <button class="secondary" onclick="resetWeights()">Reset to defaults</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.75rem;">
-        <h2 style="margin:0">Your List</h2>
-        <button class="secondary" onclick="loadPlayers()">Refresh</button>
-      </div>
-      <div id="tableContainer" style="margin-top:1rem; overflow-x:auto;"></div>
-    </div>
-  </div>
-
+  </main>
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbwEDxPKZ6S9Uc8Cp771SkBN5Nc2D0Dphm_HhQDl4wYuJeA0Mv0Q9fbzga7drie2-YPqHQ/exec";
-
+    const API = "https://script.google.com/macros/s/AKfycbwEDxPKZ6S9Uc8Cp771SkBN5Nc2D0Dphm_HhQDl4wYuJeA0Mv0Q9fbzga7drie2-YPqHQ/exec";
+    const ORDER_KEY = "chel-scout-order";
+    const POSITIONS = ["Center", "Left Wing", "Right Wing", "Defense", "Goalie"];
     const STATS = [
-      { key:'ppg', label:'Points / Game', defaultWeight:3 },
-      { key:'gpg', label:'Goals / Game', defaultWeight:2 },
-      { key:'apg', label:'Assists / Game', defaultWeight:1.5 },
-      { key:'plusminus', label:'+/- per Game', defaultWeight:1 },
-      { key:'winpct', label:'Win %', defaultWeight:2 },
-      { key:'ovr', label:'OVR', defaultWeight:2.5 },
-      { key:'hits', label:'Hits / Game', defaultWeight:0.5 },
-      { key:'pim', label:'PIM / Game', defaultWeight:-0.5 },
+      { key: "goals", label: "Goals", total: "goals", rate: "goalsPg", lower: false, kind: "count" },
+      { key: "assists", label: "Assists", total: "assists", rate: "assistsPg", lower: false, kind: "count" },
+      { key: "points", label: "Points", total: "points", rate: "pointsPg", lower: false, kind: "count" },
+      { key: "takeaways", label: "Takeaways", total: "takeaways", rate: "takeawaysPg", lower: false, kind: "count" },
+      { key: "interceptions", label: "Interceptions", total: "interceptions", rate: "interceptionsPg", lower: false, kind: "count" },
+      { key: "blocks", label: "Blocked shots", total: "blocks", rate: "blocksPg", lower: false, kind: "count" },
+      { key: "possession", label: "Possession", total: "possession", rate: "possessionPg", lower: false, kind: "time" },
+      { key: "wins", label: "Wins", total: "wins", rate: "winsPg", lower: false, kind: "count" },
+      { key: "losses", label: "Losses", total: "losses", rate: "lossesPg", lower: true, kind: "count" },
+      { key: "plusMinus", label: "+/−", total: "plusMinus", rate: "plusMinusPg", lower: false, kind: "signed" },
+      { key: "shotPct", label: "Shot %", total: "shotPct", rate: null, lower: false, kind: "pct" },
+      { key: "hits", label: "Hits", total: "hits", rate: "hitsPg", lower: false, kind: "count" },
+      { key: "pim", label: "PIM", total: "pim", rate: "pimPg", lower: true, kind: "count" }
     ];
-
+    const specOf = (key) => STATS.find((stat) => stat.key === key);
     let players = [];
-    let weights = JSON.parse(localStorage.getItem('chelWeights') || 'null') || {};
-    let sortKey = 'score';
-    let sortDir = -1;
+    let order = STATS.map((stat) => stat.key);
+    let busy = false;
+    let dragFrom = null;
 
-    function setStatus(msg) { document.getElementById('status').textContent = msg; }
-
-    function init() {
-      if (Object.keys(weights).length === 0) resetWeights(false);
-      renderWeights();
-      loadPlayers();
+    function num(value) {
+      if (value == null || value === "") return null;
+      const n = Number(value);
+      return Number.isFinite(n) ? n : null;
     }
-
-    function saveWeights() { localStorage.setItem('chelWeights', JSON.stringify(weights)); }
-
-    function resetWeights(saveIt = true) {
-      weights = {};
-      STATS.forEach(s => weights[s.key] = s.defaultWeight);
-      if (saveIt) saveWeights();
-      renderWeights();
-      renderTable();
+    function positionName(raw) {
+      const key = String(raw || "").replace(/[^a-z]/gi, "").toLowerCase();
+      if (!key) return "";
+      if (key === "c" || key.includes("center")) return "Center";
+      if (key === "lw" || key.includes("left")) return "Left Wing";
+      if (key === "rw" || key.includes("right")) return "Right Wing";
+      if (key === "d" || key.includes("defense") || key.includes("defence")) return "Defense";
+      if (key === "g" || key.includes("goal")) return "Goalie";
+      return "";
     }
-
-    function renderWeights() {
-      document.getElementById('weights').innerHTML = STATS.map(s => `
-        <div class="weight-item">
-          <label>${s.label}</label>
-          <input type="number" step="0.1" value="${weights[s.key] ?? 0}" onchange="updateWeight('${s.key}', this.value)">
-        </div>
-      `).join('');
+    function emptyLine() {
+      const line = {};
+      STATS.forEach((stat) => {
+        line[stat.total] = null;
+        if (stat.rate) line[stat.rate] = null;
+      });
+      return line;
     }
-
-    function updateWeight(key, val) {
-      weights[key] = parseFloat(val) || 0;
-      saveWeights();
-      renderTable();
+    function parseLine(value) {
+      const line = emptyLine();
+      const record = value && typeof value === "object" ? value : {};
+      Object.keys(line).forEach((key) => { line[key] = num(record[key]); });
+      return line;
     }
-
+    function fromRow(row) {
+      let extra = null;
+      if (typeof row.notes === "string" && row.notes.startsWith("{")) {
+        try { extra = JSON.parse(row.notes); } catch (err) { extra = null; }
+      }
+      const stats = extra && extra.stats ? parseLine(extra.stats) : parseLine(null);
+      if (!extra || !extra.stats) {
+        stats.pointsPg = num(row.ppg);
+        stats.goalsPg = num(row.gpg);
+        stats.assistsPg = num(row.apg);
+        stats.plusMinusPg = num(row.plusminus);
+        stats.hitsPg = num(row.hits);
+        stats.pimPg = num(row.pim);
+      }
+      return {
+        id: String(row.id ?? ""),
+        gamertag: String(row.gamertag ?? ""),
+        platform: row.platform || "common-gen5",
+        club: String(row.club ?? ""),
+        position: positionName(extra && extra.position),
+        games: num(extra && extra.games),
+        winpct: num(extra && extra.winpct != null ? extra.winpct : row.winpct),
+        stats
+      };
+    }
+    function sheetValue(value) { return value == null ? "" : value; }
+    function sheetUpdates(pulled) {
+      const stats = pulled.stats;
+      return {
+        club: pulled.club,
+        ppg: sheetValue(stats.pointsPg),
+        gpg: sheetValue(stats.goalsPg),
+        apg: sheetValue(stats.assistsPg),
+        plusminus: sheetValue(stats.plusMinusPg),
+        winpct: sheetValue(pulled.winpct),
+        hits: sheetValue(stats.hitsPg),
+        pim: sheetValue(stats.pimPg),
+        notes: JSON.stringify({ v: 1, position: pulled.position, games: pulled.games, winpct: pulled.winpct, stats })
+      };
+    }
+    function rankValue(line, key) {
+      const spec = specOf(key);
+      return spec.rate ? line[spec.rate] : line.shotPct;
+    }
+    function compare(a, b) {
+      for (const key of order) {
+        const spec = specOf(key);
+        const av = rankValue(a.stats, key);
+        const bv = rankValue(b.stats, key);
+        if (av == null && bv == null) continue;
+        if (av == null) return 1;
+        if (bv == null) return -1;
+        if (av === bv) continue;
+        if (spec.lower) return av < bv ? -1 : 1;
+        return av > bv ? -1 : 1;
+      }
+      return a.gamertag.localeCompare(b.gamertag);
+    }
+    function fmtCount(value) { return value == null ? "–" : String(Math.round(value)); }
+    function fmtSigned(value, digits) {
+      if (value == null) return "–";
+      const text = digits ? value.toFixed(digits) : String(Math.round(value));
+      return value > 0 ? "+" + text : text;
+    }
+    function fmtClock(seconds) {
+      if (seconds == null) return "–";
+      const whole = Math.max(0, Math.round(seconds));
+      if (whole >= 3600) {
+        const hours = Math.floor(whole / 3600);
+        const minutes = Math.floor((whole % 3600) / 60);
+        return hours + "h " + minutes + "m";
+      }
+      return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
+    }
+    function fmtTotal(key, line) {
+      const spec = specOf(key);
+      const value = line[spec.total];
+      if (spec.kind === "time") return fmtClock(value);
+      if (spec.kind === "pct") return value == null ? "–" : value.toFixed(1) + "%";
+      if (spec.kind === "signed") return fmtSigned(value, 0);
+      return fmtCount(value);
+    }
+    function fmtRate(key, line) {
+      const spec = specOf(key);
+      if (!spec.rate) return "";
+      const value = line[spec.rate];
+      if (spec.kind === "time") return fmtClock(value);
+      if (spec.kind === "signed") return fmtSigned(value, 2);
+      return value == null ? "–" : value.toFixed(2);
+    }
+    function setStatus(message) {
+      document.getElementById("status").textContent = message || "";
+    }
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function icon(path) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("width", "16");
+      svg.setAttribute("height", "16");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.innerHTML = path;
+      return svg;
+    }
     async function api(payload) {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
+      const res = await fetch(API, {
+        method: payload ? "POST" : "GET",
+        redirect: "follow",
+        headers: payload ? { "Content-Type": "text/plain;charset=utf-8" } : undefined,
+        body: payload ? JSON.stringify(payload) : undefined
       });
-      return res.json();
+      const text = await res.text();
+      try { return JSON.parse(text); }
+      catch (err) { throw new Error("The sheet didn't answer."); }
     }
-
-    async function loadPlayers() {
-      setStatus('Loading…');
-      try {
-        const res = await fetch(API_URL);
-        const data = await res.json();
-        players = Array.isArray(data) ? data : [];
-        players.forEach(p => {
-          STATS.forEach(s => {
-            if (p[s.key] !== '' && p[s.key] != null) p[s.key] = parseFloat(p[s.key]);
-            else p[s.key] = null;
-          });
-        });
-        setStatus(players.length + ' players loaded');
-        renderTable();
-      } catch (err) {
-        setStatus('Error loading: ' + err.message);
-      }
+    async function load() {
+      const data = await api();
+      if (!Array.isArray(data)) throw new Error("The sheet didn't return a player list.");
+      players = data.map(fromRow).filter((player) => player.id && player.gamertag);
+      render();
     }
-
-    async function addPlayer() {
-      const tag = document.getElementById('gamertag').value.trim();
-      const club = document.getElementById('club').value.trim();
-      const platform = document.getElementById('platform').value;
-      if (!tag) return alert('Enter a gamertag');
-      if (players.some(p => (p.gamertag || '').toLowerCase() === tag.toLowerCase())) {
-        return alert('That gamertag is already in the list');
-      }
-      const btn = document.getElementById('addBtn');
-      btn.disabled = true;
-      setStatus('Adding…');
-      try {
-        const result = await api({
-          action: 'add',
-          player: { id: Date.now().toString(), gamertag: tag, platform, club }
-        });
-        if (!result.success) throw new Error(result.error || 'Unknown error');
-        document.getElementById('gamertag').value = '';
-        document.getElementById('club').value = '';
-        await loadPlayers();
-        setStatus('Player added');
-      } catch (err) {
-        setStatus('Error adding: ' + err.message);
-      } finally {
-        btn.disabled = false;
-      }
+    async function lookup(gamertag, club, platform) {
+      const result = await api({ action: "lookup", gamertag, club, platform });
+      if (!result || result.success === false) throw new Error((result && result.error) || "EA lookup failed.");
+      if (!result.stats) throw new Error("EA's stat line was incomplete.");
+      return result;
     }
-
-    async function updateStat(id, key, value) {
-      const num = value === '' ? '' : parseFloat(value);
-      setStatus('Saving…');
-      try {
-        const result = await api({ action: 'update', id, updates: { [key]: num } });
-        if (!result.success) throw new Error(result.error || 'Unknown error');
-        const p = players.find(x => String(x.id) === String(id));
-        if (p) p[key] = num === '' ? null : num;
-        setStatus('Saved');
-        renderTable();
-      } catch (err) {
-        setStatus('Error saving: ' + err.message);
-      }
+    async function savePulled(id, pulled) {
+      const result = await api({ action: "update", id, updates: sheetUpdates(pulled) });
+      if (!result || result.success === false) throw new Error((result && result.error) || "The sheet rejected that change.");
     }
-
-    async function fetchFromEA(id) {
-      const p = players.find(x => String(x.id) === String(id));
-      if (!p) return;
-      if (!p.club) {
-        const club = prompt('Enter the club name for ' + p.gamertag + ':');
-        if (!club) return;
-        await api({ action: 'update', id, updates: { club } });
-        p.club = club;
-      }
-      setStatus('Fetching from EA for ' + p.gamertag + '...');
-      try {
-        const result = await api({
-          action: 'fetchFromEA',
-          gamertag: p.gamertag,
-          platform: p.platform || 'common-gen5',
-          club: p.club
-        });
-        if (!result.success) throw new Error(result.error || 'Fetch failed');
-        const stats = result.stats || {};
-        const updates = {};
-        STATS.forEach(s => {
-          if (stats[s.key] != null) updates[s.key] = stats[s.key];
-        });
-        if (Object.keys(updates).length === 0) throw new Error('No stats returned');
-        const upd = await api({ action: 'update', id, updates });
-        if (!upd.success) throw new Error(upd.error || 'Update failed');
-        Object.assign(p, updates);
-        setStatus('Stats updated from EA');
-        renderTable();
-      } catch (err) {
-        setStatus('EA fetch error: ' + err.message);
-      }
+    function setBusy(on) {
+      busy = on;
+      document.getElementById("add-player").disabled = on;
+      document.getElementById("refresh-all").disabled = on || players.length === 0;
+      document.getElementById("add-player").textContent = on ? "Adding…" : "Add";
     }
-
-    async function removePlayer(id) {
-      if (!confirm('Remove this player?')) return;
-      setStatus('Deleting…');
-      try {
-        const result = await api({ action: 'delete', id });
-        if (!result.success) throw new Error(result.error || 'Unknown error');
-        await loadPlayers();
-        setStatus('Deleted');
-      } catch (err) {
-        setStatus('Error deleting: ' + err.message);
-      }
-    }
-
-    function calcScore(p) {
-      let total = 0, weightSum = 0;
-      STATS.forEach(s => {
-        const w = weights[s.key] || 0;
-        if (w === 0) return;
-        const val = p[s.key];
-        if (val == null || isNaN(val)) return;
-        let norm = (s.key === 'winpct' || s.key === 'ovr') ? val : val * 20;
-        total += norm * w;
-        weightSum += Math.abs(w);
-      });
-      return weightSum ? total / weightSum : 0;
-    }
-
-    function renderTable() {
-      const container = document.getElementById('tableContainer');
-      if (players.length === 0) {
-        container.innerHTML = '<div class="empty">No players yet. Add a gamertag above.</div>';
+    async function onAdd(event) {
+      event.preventDefault();
+      const gamertag = document.getElementById("gamertag").value.trim();
+      const club = document.getElementById("club").value.trim();
+      const platform = document.getElementById("platform").value;
+      if (!gamertag) return;
+      document.getElementById("club").value = "";
+      if (players.some((player) => player.gamertag.toLowerCase() === gamertag.toLowerCase() && player.platform === platform)) {
+        setStatus("That gamertag is already on the board.");
         return;
       }
-      const sorted = [...players].sort((a, b) => {
-        let va, vb;
-        if (sortKey === 'score') { va = calcScore(a); vb = calcScore(b); }
-        else if (sortKey === 'gamertag') { va = (a.gamertag || '').toLowerCase(); vb = (b.gamertag || '').toLowerCase(); }
-        else { va = a[sortKey] ?? -Infinity; vb = b[sortKey] ?? -Infinity; }
-        return va < vb ? sortDir : va > vb ? -sortDir : 0;
+      setBusy(true);
+      setStatus("");
+      try {
+        const pulled = await lookup(gamertag, club, platform);
+        const id = String(Date.now());
+        const added = await api({ action: "add", player: { id, gamertag, platform, club: pulled.club || club } });
+        if (!added || added.success === false) throw new Error((added && added.error) || "The sheet rejected that player.");
+        await savePulled(id, pulled);
+        document.getElementById("gamertag").value = "";
+        await load();
+      } catch (err) {
+        setStatus(err.message || "Could not add that player.");
+      } finally {
+        setBusy(false);
+        render();
+      }
+    }
+    async function refreshOne(player) {
+      const pulled = await lookup(player.gamertag, "", player.platform);
+      await savePulled(player.id, pulled);
+    }
+    async function onRefresh(id) {
+      const player = players.find((item) => item.id === id);
+      if (!player) return;
+      setBusy(true);
+      setStatus("");
+      try {
+        await refreshOne(player);
+        await load();
+      } catch (err) {
+        setStatus(err.message || "Refresh failed.");
+      } finally {
+        setBusy(false);
+        render();
+      }
+    }
+    async function onRefreshAll() {
+      if (!players.length) return;
+      setBusy(true);
+      setStatus("");
+      let failed = 0;
+      for (const player of players) {
+        try { await refreshOne(player); }
+        catch (err) { failed += 1; }
+      }
+      try { await load(); }
+      catch (err) { setStatus(err.message || "Could not load the board."); }
+      if (failed) setStatus(failed + " didn't update.");
+      setBusy(false);
+      render();
+    }
+    async function onRemove(id) {
+      const player = players.find((item) => item.id === id);
+      if (!player || !window.confirm("Remove " + player.gamertag + "?")) return;
+      setStatus("");
+      try {
+        const result = await api({ action: "delete", id });
+        if (!result || result.success === false) throw new Error((result && result.error) || "Could not remove that player.");
+        players = players.filter((item) => item.id !== id);
+        render();
+      } catch (err) {
+        setStatus(err.message || "Could not remove that player.");
+      }
+    }
+    function saveOrder(next) {
+      order = next;
+      localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+      render();
+    }
+    function move(from, to) {
+      if (from === to || to < 0 || to >= order.length) return;
+      const next = order.slice();
+      const item = next.splice(from, 1)[0];
+      next.splice(to, 0, item);
+      saveOrder(next);
+    }
+    function renderOrder() {
+      const root = document.getElementById("order");
+      root.replaceChildren();
+      const head = el("div", "order-head");
+      head.append(el("h2", "", "Order"));
+      const reset = el("button", "text", "Reset");
+      reset.type = "button";
+      reset.addEventListener("click", () => saveOrder(STATS.map((stat) => stat.key)));
+      head.append(reset);
+      const list = document.createElement("ol");
+      order.forEach((key, index) => {
+        const spec = specOf(key);
+        const row = el("li", "stat-row");
+        row.dataset.index = String(index);
+        const grip = el("button", "grip");
+        grip.type = "button";
+        grip.setAttribute("aria-label", "Drag " + spec.label);
+        grip.append(icon('<circle cx="9" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1" fill="currentColor" stroke="none"/>'));
+        grip.addEventListener("pointerdown", (event) => {
+          grip.setPointerCapture(event.pointerId);
+          dragFrom = index;
+          row.classList.add("dragging");
+        });
+        grip.addEventListener("pointermove", (event) => {
+          if (dragFrom == null) return;
+          let hit = dragFrom;
+          list.querySelectorAll(".stat-row").forEach((item) => {
+            const rect = item.getBoundingClientRect();
+            if (event.clientY >= rect.top && event.clientY <= rect.bottom) hit = Number(item.dataset.index);
+          });
+          if (hit !== dragFrom) {
+            const from = dragFrom;
+            dragFrom = hit;
+            move(from, hit);
+          }
+        });
+        const end = () => { dragFrom = null; };
+        grip.addEventListener("pointerup", end);
+        grip.addEventListener("pointercancel", end);
+        const label = el("span", "", spec.label);
+        if (spec.lower) label.append(el("span", "hint", "fewer first"));
+        const nudges = el("span", "nudges");
+        const up = el("button", "nudge");
+        up.type = "button";
+        up.disabled = index === 0;
+        up.setAttribute("aria-label", "Move " + spec.label + " up");
+        up.append(icon('<path d="m6 14 6-6 6 6"/>'));
+        up.addEventListener("click", () => move(index, index - 1));
+        const down = el("button", "nudge");
+        down.type = "button";
+        down.disabled = index === order.length - 1;
+        down.setAttribute("aria-label", "Move " + spec.label + " down");
+        down.append(icon('<path d="m6 10 6 6 6-6"/>'));
+        down.addEventListener("click", () => move(index, index + 1));
+        nudges.append(up, down);
+        row.append(grip, el("span", "rank-no", String(index + 1)), label, nudges);
+        list.append(row);
       });
-      const headers = `
-        <th onclick="setSort('gamertag')">Gamertag</th>
-        <th>Club</th>
-        <th>Platform</th>
-        ${STATS.map(s => `<th onclick="setSort('${s.key}')">${s.label}</th>`).join('')}
-        <th onclick="setSort('score')">Custom Score</th>
-        <th>Actions</th>
-        <th></th>`;
-      const rows = sorted.map(p => {
-        const score = calcScore(p).toFixed(1);
-        const tag = p.gamertag || '';
-        const platform = p.platform || 'common-gen5';
-        const chelhead = `https://chelhead.com/view-player/${platform}/${encodeURIComponent(tag)}`;
-        return `
-          <tr>
-            <td><strong>${escapeHtml(tag)}</strong></td>
-            <td>${escapeHtml(p.club || '–')}</td>
-            <td>${platform === 'common-gen5' ? 'Current Gen' : 'Last Gen'}</td>
-            ${STATS.map(s => `
-              <td><input type="number" step="0.01" style="width:70px" value="${p[s.key] ?? ''}"
-                         onchange="updateStat('${p.id}', '${s.key}', this.value)" placeholder="–"></td>
-            `).join('')}
-            <td class="score">${score}</td>
-            <td class="links">
-              <a href="${chelhead}" target="_blank">Chelhead</a>
-              <button class="small" onclick="fetchFromEA('${p.id}')">Fetch from EA</button>
-            </td>
-            <td><button class="small danger" onclick="removePlayer('${p.id}')">×</button></td>
-          </tr>`;
-      }).join('');
-      container.innerHTML = `<table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
+      root.append(head, list);
     }
-
-    function setSort(key) {
-      if (sortKey === key) sortDir *= -1;
-      else { sortKey = key; sortDir = -1; }
-      renderTable();
+    function playerCard(player, rank) {
+      const card = el("article", "card");
+      const top = el("div", "card-top");
+      const who = el("div");
+      const name = el("div", "who");
+      if (rank != null) name.append(el("span", "place", String(rank)));
+      name.append(el("h3", "", player.gamertag));
+      const meta = el("p", "meta", player.club || "—");
+      if (player.games != null) meta.textContent += " · " + player.games + " GP";
+      who.append(name, meta);
+      const actions = el("div", "actions");
+      const refresh = el("button", "icon");
+      refresh.type = "button";
+      refresh.disabled = busy;
+      refresh.setAttribute("aria-label", "Refresh " + player.gamertag);
+      refresh.append(icon('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>'));
+      refresh.addEventListener("click", () => onRefresh(player.id));
+      const remove = el("button", "icon bad");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Remove " + player.gamertag);
+      remove.append(icon('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>'));
+      remove.addEventListener("click", () => onRemove(player.id));
+      actions.append(refresh, remove);
+      top.append(who, actions);
+      const cols = el("div", "cols");
+      cols.append(el("span"), el("span", "", "Total"), el("span", "", "Per game"));
+      const list = document.createElement("div");
+      order.forEach((key) => {
+        const line = el("div", "line");
+        line.append(el("span", "", specOf(key).label), el("b", "", fmtTotal(key, player.stats)), el("span", "pg", fmtRate(key, player.stats)));
+        list.append(line);
+      });
+      card.append(top, cols, list);
+      return card;
     }
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]));
+    function render() {
+      renderOrder();
+      const board = document.getElementById("board");
+      board.replaceChildren();
+      const grouped = new Set();
+      POSITIONS.forEach((position) => {
+        const list = players.filter((player) => player.position === position).sort(compare);
+        if (!list.length) return;
+        list.forEach((player) => grouped.add(player.id));
+        const section = el("section", "group");
+        section.append(el("h2", "", position));
+        const cards = el("div", "cards");
+        list.forEach((player, index) => cards.append(playerCard(player, index + 1)));
+        section.append(cards);
+        board.append(section);
+      });
+      const rest = players.filter((player) => !grouped.has(player.id));
+      if (rest.length) {
+        const cards = el("div", "cards");
+        rest.forEach((player) => cards.append(playerCard(player, null)));
+        board.append(cards);
+      }
+      document.getElementById("refresh-all").disabled = busy || players.length === 0;
     }
-
-    init();
+    try {
+      const saved = JSON.parse(localStorage.getItem(ORDER_KEY) || "null");
+      if (Array.isArray(saved)) {
+        const known = new Set(order);
+        const next = [];
+        saved.forEach((key) => { if (known.has(key) && !next.includes(key)) next.push(key); });
+        order.forEach((key) => { if (!next.includes(key)) next.push(key); });
+        order = next;
+      }
+    } catch (err) {}
+    document.getElementById("add-form").addEventListener("submit", onAdd);
+    document.getElementById("refresh-all").addEventListener("click", onRefreshAll);
+    load().catch((err) => setStatus(err.message || "Could not load the board."));
+    render();
   </script>
 </body>
 </html>
