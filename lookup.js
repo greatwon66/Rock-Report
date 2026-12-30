@@ -123,7 +123,88 @@ function statLineFromMember(member, position) {
   return line;
 }
 
+function unchunk(src) {
+  let out = "";
+  let i = 0;
+  while (i < src.length) {
+    const nl = src.indexOf("\r\n", i);
+    if (nl < 0) break;
+    const size = parseInt(src.slice(i, nl), 16);
+    if (!Number.isFinite(size) || size <= 0) break;
+    const start = nl + 2;
+    out += src.slice(start, start + size);
+    i = start + size + 2;
+  }
+  return out;
+}
+
+function parseHttp(bytes) {
+  const text = new TextDecoder().decode(bytes);
+  const split = text.indexOf("\r\n\r\n");
+  if (split < 0) throw new Error("EA returned an empty response.");
+  const head = text.slice(0, split);
+  const status = Number((head.split("\r\n")[0] || "").split(" ")[1] || 0);
+  let body = text.slice(split + 4);
+  const chunked = head.toLowerCase().includes("transfer-encoding: chunked");
+  if (chunked) body = unchunk(body);
+  return { status, body };
+}
+
+async function eaGetSocket(connect, pathAndQuery) {
+  const socket = connect("proclubs.ea.com:443", { secureTransport: "on" });
+  const request = [
+    "GET /api/nhl/" + pathAndQuery + " HTTP/1.1",
+    "Host: proclubs.ea.com",
+    "User-Agent: " + EA_HEADERS["User-Agent"],
+    "Accept: application/json, text/plain, */*",
+    "Accept-Language: en-US,en;q=0.9",
+    "Origin: https://www.ea.com",
+    "Referer: https://www.ea.com/",
+    "sec-ch-ua: " + EA_HEADERS["sec-ch-ua"],
+    "sec-ch-ua-mobile: ?0",
+    'sec-ch-ua-platform: "Windows"',
+    "sec-fetch-dest: empty",
+    "sec-fetch-mode: cors",
+    "sec-fetch-site: same-site",
+    "Connection: close",
+    "",
+    "",
+  ].join("\r\n");
+  const writer = socket.writable.getWriter();
+  await writer.write(new TextEncoder().encode(request));
+  await writer.close();
+  const reader = socket.readable.getReader();
+  const chunks = [];
+  const timer = setTimeout(() => reader.cancel(), 15000);
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  const parsed = parseHttp(bytes);
+  if (parsed.status !== 200) throw new Error("EA returned " + parsed.status + ".");
+  return JSON.parse(parsed.body);
+}
+
 async function eaGet(pathAndQuery) {
+  let connect = null;
+  try {
+    ({ connect } = await import("cloudflare:sockets"));
+  } catch {
+    connect = null;
+  }
+  if (connect) return eaGetSocket(connect, pathAndQuery);
   const res = await fetch("https://proclubs.ea.com/api/nhl/" + pathAndQuery, {
     headers: EA_HEADERS,
     signal: AbortSignal.timeout(15000),
