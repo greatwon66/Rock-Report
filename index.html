@@ -35,7 +35,7 @@
     .weight-item { display:flex; flex-direction:column; }
     .muted { color:var(--muted); font-size:.85rem; }
     .empty { text-align:center; padding:2rem; color:var(--muted); }
-    .status { font-size:.85rem; color:var(--muted); margin-top:.5rem; min-height:1.2em; }
+    .status { font-size:.85rem; color:var(--muted); margin-top:.5rem; min-height:1.2em; white-space:pre-wrap; }
     @media (max-width:768px) { .container{padding:1rem;} table{font-size:.8rem;} th,td{padding:.4rem .25rem;} }
   </style>
 </head>
@@ -43,7 +43,7 @@
   <div class="container">
     <header>
       <h1>Chel Scout Dashboard</h1>
-      <p class="subtitle">Shared via Google Sheet. Fetch stats from Chelhead, rank by your factors.</p>
+      <p class="subtitle">Shared via Google Sheet. Fetch stats from Chelhead (debug mode).</p>
     </header>
 
     <div class="card">
@@ -70,7 +70,7 @@
 
     <div class="card">
       <h2 style="margin-top:0">Ranking Weights</h2>
-      <p class="muted">Weights are saved in this browser only. Higher = more important.</p>
+      <p class="muted">Weights are saved in this browser only.</p>
       <div class="weights" id="weights"></div>
       <div style="margin-top:1rem;">
         <button class="secondary" onclick="resetWeights()">Reset to defaults</button>
@@ -219,17 +219,22 @@
           gamertag: p.gamertag,
           platform: p.platform || 'common-gen5'
         });
-        if (!result.success) throw new Error(result.error || 'Fetch failed');
+        // Show full response for debugging
+        setStatus(JSON.stringify(result, null, 2));
+        if (!result.success) return;
         const stats = result.stats || {};
         const updates = {};
         STATS.forEach(s => {
           if (stats[s.key] != null) updates[s.key] = stats[s.key];
         });
-        if (Object.keys(updates).length === 0) throw new Error('No stats found on Chelhead');
+        if (Object.keys(updates).length === 0) {
+          setStatus('No stats parsed. Full response above.\n\n' + JSON.stringify(result, null, 2));
+          return;
+        }
         const upd = await api({ action: 'update', id, updates });
         if (!upd.success) throw new Error(upd.error || 'Update failed');
         Object.assign(p, updates);
-        setStatus('Stats updated from Chelhead');
+        setStatus('Stats updated!\n\n' + JSON.stringify(stats, null, 2));
         renderTable();
       } catch (err) {
         setStatus('Fetch error: ' + err.message);
