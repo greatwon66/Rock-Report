@@ -290,7 +290,7 @@ async function pullFromClub(gamertag, clubId, clubName, platform) {
   if (!found || !found.member) {
     throw new Error("“" + gamertag + "” is not on " + clubName + "." + rosterHint(found && found.names));
   }
-  return finish(found.member, clubId, clubName, false);
+  return finish(found.member, clubId, clubName, false); 
 }
 
 async function pullByGamertag(gamertag, platform) {
