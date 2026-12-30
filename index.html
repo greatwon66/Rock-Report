@@ -15,8 +15,8 @@
     .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.25rem; margin-bottom:1.25rem; }
     .row { display:flex; gap:.75rem; flex-wrap:wrap; align-items:end; }
     label { display:block; font-size:.85rem; color:var(--muted); margin-bottom:.25rem; }
-    input,select,button,textarea { font:inherit; padding:.5rem .75rem; border-radius:8px; border:1px solid var(--border); background:#0f1724; color:var(--text); }
-    input:focus,select:focus,textarea:focus { outline:2px solid var(--accent); border-color:transparent; }
+    input,select,button { font:inherit; padding:.5rem .75rem; border-radius:8px; border:1px solid var(--border); background:#0f1724; color:var(--text); }
+    input:focus,select:focus { outline:2px solid var(--accent); border-color:transparent; }
     button { background:var(--accent); border:none; color:white; cursor:pointer; font-weight:500; }
     button:hover { background:var(--accent-hover); }
     button.secondary { background:transparent; border:1px solid var(--border); color:var(--text); }
@@ -35,20 +35,15 @@
     .weight-item { display:flex; flex-direction:column; }
     .muted { color:var(--muted); font-size:.85rem; }
     .empty { text-align:center; padding:2rem; color:var(--muted); }
-    .status { font-size:.85rem; color:var(--muted); margin-top:.5rem; min-height:1.2em; }
-    .modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; z-index:100; }
-    .modal-content { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.5rem; max-width:480px; width:90%; }
-    .modal-content h3 { margin-top:0; }
-    .paste-grid { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
-    .paste-grid label { margin-bottom:.2rem; }
-    @media (max-width:768px) { .container{padding:1rem;} table{font-size:.8rem;} th,td{padding:.4rem .25rem;} .paste-grid{grid-template-columns:1fr;} }
+    .status { font-size:.85rem; color:var(--muted); margin-top:.5rem; min-height:1.2em; white-space:pre-wrap; }
+    @media (max-width:768px) { .container{padding:1rem;} table{font-size:.8rem;} th,td{padding:.4rem .25rem;} }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>Chel Scout Dashboard</h1>
-      <p class="subtitle">Shared via Google Sheet. Open Chelhead and paste stats.</p>
+      <p class="subtitle">Shared via Google Sheet. Fetch stats directly from EA.</p>
     </header>
 
     <div class="card">
@@ -56,7 +51,11 @@
       <div class="row">
         <div>
           <label>Gamertag</label>
-          <input id="gamertag" type="text" placeholder="e.g. ShelbyGT528" style="min-width:220px;">
+          <input id="gamertag" type="text" placeholder="e.g. Greatwon66" style="min-width:180px;">
+        </div>
+        <div>
+          <label>Club Name</label>
+          <input id="club" type="text" placeholder="e.g. SLAMPIGGz" style="min-width:160px;">
         </div>
         <div>
           <label>Platform</label>
@@ -91,18 +90,6 @@
     </div>
   </div>
 
-  <div id="pasteModal" class="modal" style="display:none;">
-    <div class="modal-content">
-      <h3 id="pasteTitle">Paste stats from Chelhead</h3>
-      <p class="muted">Open the Chelhead page, then type or paste the numbers below. Leave blank to keep the current value.</p>
-      <div class="paste-grid" id="pasteFields"></div>
-      <div style="margin-top:1.25rem; display:flex; gap:.75rem; justify-content:flex-end;">
-        <button class="secondary" onclick="closePaste()">Cancel</button>
-        <button onclick="savePaste()">Save to Sheet</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwEDxPKZ6S9Uc8Cp771SkBN5Nc2D0Dphm_HhQDl4wYuJeA0Mv0Q9fbzga7drie2-YPqHQ/exec";
 
@@ -121,7 +108,6 @@
     let weights = JSON.parse(localStorage.getItem('chelWeights') || 'null') || {};
     let sortKey = 'score';
     let sortDir = -1;
-    let pasteTargetId = null;
 
     function setStatus(msg) { document.getElementById('status').textContent = msg; }
 
@@ -187,6 +173,7 @@
 
     async function addPlayer() {
       const tag = document.getElementById('gamertag').value.trim();
+      const club = document.getElementById('club').value.trim();
       const platform = document.getElementById('platform').value;
       if (!tag) return alert('Enter a gamertag');
       if (players.some(p => (p.gamertag || '').toLowerCase() === tag.toLowerCase())) {
@@ -198,10 +185,11 @@
       try {
         const result = await api({
           action: 'add',
-          player: { id: Date.now().toString(), gamertag: tag, platform }
+          player: { id: Date.now().toString(), gamertag: tag, platform, club }
         });
         if (!result.success) throw new Error(result.error || 'Unknown error');
         document.getElementById('gamertag').value = '';
+        document.getElementById('club').value = '';
         await loadPlayers();
         setStatus('Player added');
       } catch (err) {
@@ -226,55 +214,37 @@
       }
     }
 
-    function openPaste(id) {
+    async function fetchFromEA(id) {
       const p = players.find(x => String(x.id) === String(id));
       if (!p) return;
-      pasteTargetId = id;
-      document.getElementById('pasteTitle').textContent = 'Paste stats for ' + p.gamertag;
-      const platform = p.platform || 'common-gen5';
-      const chelhead = `https://chelhead.com/view-player/${platform}/${encodeURIComponent(p.gamertag)}`;
-      document.getElementById('pasteFields').innerHTML = `
-        <div style="grid-column:1/-1; margin-bottom:.5rem;">
-          <a href="${chelhead}" target="_blank" style="color:var(--accent);">Open Chelhead page →</a>
-        </div>
-        ${STATS.map(s => `
-          <div>
-            <label>${s.label}</label>
-            <input type="number" step="0.01" id="paste_${s.key}" value="${p[s.key] ?? ''}" placeholder="–">
-          </div>
-        `).join('')}
-      `;
-      document.getElementById('pasteModal').style.display = 'flex';
-    }
-
-    function closePaste() {
-      document.getElementById('pasteModal').style.display = 'none';
-      pasteTargetId = null;
-    }
-
-    async function savePaste() {
-      if (!pasteTargetId) return;
-      const updates = {};
-      STATS.forEach(s => {
-        const el = document.getElementById('paste_' + s.key);
-        const val = el.value.trim();
-        if (val !== '') updates[s.key] = parseFloat(val);
-      });
-      if (Object.keys(updates).length === 0) {
-        closePaste();
-        return;
+      if (!p.club) {
+        const club = prompt('Enter the club name for ' + p.gamertag + ':');
+        if (!club) return;
+        await api({ action: 'update', id, updates: { club } });
+        p.club = club;
       }
-      setStatus('Saving pasted stats…');
+      setStatus('Fetching from EA for ' + p.gamertag + '...');
       try {
-        const result = await api({ action: 'update', id: pasteTargetId, updates });
-        if (!result.success) throw new Error(result.error || 'Update failed');
-        const p = players.find(x => String(x.id) === String(pasteTargetId));
-        if (p) Object.assign(p, updates);
-        setStatus('Stats saved');
-        closePaste();
+        const result = await api({
+          action: 'fetchFromEA',
+          gamertag: p.gamertag,
+          platform: p.platform || 'common-gen5',
+          club: p.club
+        });
+        if (!result.success) throw new Error(result.error || 'Fetch failed');
+        const stats = result.stats || {};
+        const updates = {};
+        STATS.forEach(s => {
+          if (stats[s.key] != null) updates[s.key] = stats[s.key];
+        });
+        if (Object.keys(updates).length === 0) throw new Error('No stats returned');
+        const upd = await api({ action: 'update', id, updates });
+        if (!upd.success) throw new Error(upd.error || 'Update failed');
+        Object.assign(p, updates);
+        setStatus('Stats updated from EA');
         renderTable();
       } catch (err) {
-        setStatus('Error: ' + err.message);
+        setStatus('EA fetch error: ' + err.message);
       }
     }
 
@@ -320,20 +290,21 @@
       });
       const headers = `
         <th onclick="setSort('gamertag')">Gamertag</th>
+        <th>Club</th>
         <th>Platform</th>
         ${STATS.map(s => `<th onclick="setSort('${s.key}')">${s.label}</th>`).join('')}
         <th onclick="setSort('score')">Custom Score</th>
-        <th>Links / Actions</th>
+        <th>Actions</th>
         <th></th>`;
       const rows = sorted.map(p => {
         const score = calcScore(p).toFixed(1);
         const tag = p.gamertag || '';
         const platform = p.platform || 'common-gen5';
         const chelhead = `https://chelhead.com/view-player/${platform}/${encodeURIComponent(tag)}`;
-        const chelstats = `https://chelstats.app/search?q=${encodeURIComponent(tag)}`;
         return `
           <tr>
             <td><strong>${escapeHtml(tag)}</strong></td>
+            <td>${escapeHtml(p.club || '–')}</td>
             <td>${platform === 'common-gen5' ? 'Current Gen' : 'Last Gen'}</td>
             ${STATS.map(s => `
               <td><input type="number" step="0.01" style="width:70px" value="${p[s.key] ?? ''}"
@@ -342,8 +313,7 @@
             <td class="score">${score}</td>
             <td class="links">
               <a href="${chelhead}" target="_blank">Chelhead</a>
-              <a href="${chelstats}" target="_blank">Chelstats</a>
-              <button class="small" onclick="openPaste('${p.id}')">Paste Stats</button>
+              <button class="small" onclick="fetchFromEA('${p.id}')">Fetch from EA</button>
             </td>
             <td><button class="small danger" onclick="removePlayer('${p.id}')">×</button></td>
           </tr>`;
