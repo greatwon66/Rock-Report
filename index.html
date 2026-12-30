@@ -57,6 +57,7 @@
     button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
     button.danger { background: #dc2626; }
     button.small { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 0.6rem 0.5rem; text-align: left; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 500; cursor: pointer; user-select: none; }
@@ -69,7 +70,7 @@
     .weight-item { display: flex; flex-direction: column; }
     .muted { color: var(--muted); font-size: 0.85rem; }
     .empty { text-align: center; padding: 2rem; color: var(--muted); }
-    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .status { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
     @media (max-width: 768px) {
       .container { padding: 1rem; }
       table { font-size: 0.8rem; }
@@ -81,7 +82,7 @@
   <div class="container">
     <header>
       <h1>Chel Scout Dashboard</h1>
-      <p class="subtitle">Add Xbox / PSN gamertags, link to Chelstats & Chelhead, and rank by your own factors.</p>
+      <p class="subtitle">Shared database via Google Sheet. Add Xbox / PSN gamertags, link to Chelstats & Chelhead, and rank by your own factors.</p>
     </header>
 
     <div class="card">
@@ -100,14 +101,15 @@
         </div>
         <div>
           <label>&nbsp;</label>
-          <button onclick="addPlayer()">Add Player</button>
+          <button id="addBtn" onclick="addPlayer()">Add Player</button>
         </div>
       </div>
+      <div id="status" class="status"></div>
     </div>
 
     <div class="card">
       <h2 style="margin-top:0">Ranking Weights</h2>
-      <p class="muted">Set how much each stat matters (0 = ignore). Higher = more important. Scores are normalized roughly to 0–100 style.</p>
+      <p class="muted">Set how much each stat matters (0 = ignore). Higher = more important. Scores are normalized roughly to 0–100 style. Weights are stored in this browser only.</p>
       <div class="weights" id="weights"></div>
       <div style="margin-top: 1rem;">
         <button class="secondary" onclick="resetWeights()">Reset to defaults</button>
@@ -117,18 +119,15 @@
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
         <h2 style="margin:0">Your List</h2>
-        <div class="actions">
-          <button class="secondary" onclick="exportData()">Export JSON</button>
-          <button class="secondary" onclick="document.getElementById('importFile').click()">Import JSON</button>
-          <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
-          <button class="danger" onclick="clearAll()">Clear All</button>
-        </div>
+        <button class="secondary" onclick="loadPlayers()">Refresh</button>
       </div>
       <div id="tableContainer" style="margin-top:1rem; overflow-x:auto;"></div>
     </div>
   </div>
 
   <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwEDxPKZ6S9Uc8Cp771SkBN5Nc2D0Dphm_HhQDl4wYuJeA0Mv0Q9fbzga7drie2-YPqHQ/exec";
+
     const STATS = [
       { key: 'ppg', label: 'Points / Game', defaultWeight: 3 },
       { key: 'gpg', label: 'Goals / Game', defaultWeight: 2 },
@@ -140,26 +139,29 @@
       { key: 'pim', label: 'PIM / Game', defaultWeight: -0.5 },
     ];
 
-    let players = JSON.parse(localStorage.getItem('chelPlayers') || '[]');
+    let players = [];
     let weights = JSON.parse(localStorage.getItem('chelWeights') || 'null') || {};
     let sortKey = 'score';
     let sortDir = -1;
 
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
+    }
+
     function init() {
       if (Object.keys(weights).length === 0) resetWeights(false);
       renderWeights();
-      renderTable();
+      loadPlayers();
     }
 
-    function save() {
-      localStorage.setItem('chelPlayers', JSON.stringify(players));
+    function saveWeights() {
       localStorage.setItem('chelWeights', JSON.stringify(weights));
     }
 
     function resetWeights(saveIt = true) {
       weights = {};
       STATS.forEach(s => weights[s.key] = s.defaultWeight);
-      if (saveIt) save();
+      if (saveIt) saveWeights();
       renderWeights();
       renderTable();
     }
@@ -177,43 +179,98 @@
 
     function updateWeight(key, val) {
       weights[key] = parseFloat(val) || 0;
-      save();
+      saveWeights();
       renderTable();
     }
 
-    function addPlayer() {
+    async function loadPlayers() {
+      setStatus('Loading…');
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        players = Array.isArray(data) ? data : [];
+        // Normalize numeric fields
+        players.forEach(p => {
+          STATS.forEach(s => {
+            if (p[s.key] !== '' && p[s.key] != null) p[s.key] = parseFloat(p[s.key]);
+            else p[s.key] = null;
+          });
+        });
+        setStatus(players.length + ' players loaded');
+        renderTable();
+      } catch (err) {
+        setStatus('Error loading data: ' + err.message);
+        console.error(err);
+      }
+    }
+
+    async function addPlayer() {
       const tag = document.getElementById('gamertag').value.trim();
       const platform = document.getElementById('platform').value;
       if (!tag) return alert('Enter a gamertag');
-      if (players.some(p => p.tag.toLowerCase() === tag.toLowerCase())) {
+      if (players.some(p => (p.gamertag || '').toLowerCase() === tag.toLowerCase())) {
         return alert('That gamertag is already in the list');
       }
-      players.push({
-        id: Date.now().toString(),
-        tag,
-        platform,
-        stats: {},
-        notes: ''
-      });
-      document.getElementById('gamertag').value = '';
-      save();
-      renderTable();
+      const btn = document.getElementById('addBtn');
+      btn.disabled = true;
+      setStatus('Adding…');
+      try {
+        const player = {
+          id: Date.now().toString(),
+          gamertag: tag,
+          platform
+        };
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' }, // Apps Script prefers this
+          body: JSON.stringify({ action: 'add', player })
+        });
+        document.getElementById('gamertag').value = '';
+        await loadPlayers();
+        setStatus('Player added');
+      } catch (err) {
+        setStatus('Error adding: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
-    function removePlayer(id) {
+    async function updateStat(id, key, value) {
+      const num = value === '' ? '' : parseFloat(value);
+      setStatus('Saving…');
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            action: 'update',
+            id,
+            updates: { [key]: num }
+          })
+        });
+        const p = players.find(x => String(x.id) === String(id));
+        if (p) p[key] = num === '' ? null : num;
+        setStatus('Saved');
+        renderTable();
+      } catch (err) {
+        setStatus('Error saving: ' + err.message);
+      }
+    }
+
+    async function removePlayer(id) {
       if (!confirm('Remove this player?')) return;
-      players = players.filter(p => p.id !== id);
-      save();
-      renderTable();
-    }
-
-    function updateStat(id, key, value) {
-      const p = players.find(x => x.id === id);
-      if (!p) return;
-      if (!p.stats) p.stats = {};
-      p.stats[key] = value === '' ? null : parseFloat(value);
-      save();
-      renderTable();
+      setStatus('Deleting…');
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({ action: 'delete', id })
+        });
+        await loadPlayers();
+        setStatus('Deleted');
+      } catch (err) {
+        setStatus('Error deleting: ' + err.message);
+      }
     }
 
     function calcScore(p) {
@@ -222,14 +279,11 @@
       STATS.forEach(s => {
         const w = weights[s.key] || 0;
         if (w === 0) return;
-        const val = p.stats?.[s.key];
+        const val = p[s.key];
         if (val == null || isNaN(val)) return;
-        // Simple normalization heuristics
         let norm = val;
-        if (s.key === 'winpct') norm = val; // already 0-100
-        else if (s.key === 'ovr') norm = val;
-        else if (s.key === 'pim') norm = val; // negative weight handles direction
-        else norm = val * 20; // rough scale for per-game stats
+        if (s.key === 'winpct' || s.key === 'ovr') norm = val;
+        else norm = val * 20;
         total += norm * w;
         weightSum += Math.abs(w);
       });
@@ -248,12 +302,12 @@
         if (sortKey === 'score') {
           va = calcScore(a);
           vb = calcScore(b);
-        } else if (sortKey === 'tag') {
-          va = a.tag.toLowerCase();
-          vb = b.tag.toLowerCase();
+        } else if (sortKey === 'gamertag') {
+          va = (a.gamertag || '').toLowerCase();
+          vb = (b.gamertag || '').toLowerCase();
         } else {
-          va = a.stats?.[sortKey] ?? -Infinity;
-          vb = b.stats?.[sortKey] ?? -Infinity;
+          va = a[sortKey] ?? -Infinity;
+          vb = b[sortKey] ?? -Infinity;
         }
         if (va < vb) return sortDir;
         if (va > vb) return -sortDir;
@@ -261,7 +315,7 @@
       });
 
       const headers = `
-        <th onclick="setSort('tag')">Gamertag</th>
+        <th onclick="setSort('gamertag')">Gamertag</th>
         <th>Platform</th>
         ${STATS.map(s => `<th onclick="setSort('${s.key}')">${s.label}</th>`).join('')}
         <th onclick="setSort('score')">Custom Score</th>
@@ -271,15 +325,17 @@
 
       const rows = sorted.map(p => {
         const score = calcScore(p).toFixed(1);
-        const chelhead = `https://chelhead.com/view-player/${p.platform}/${encodeURIComponent(p.tag)}`;
-        const chelstatsSearch = `https://chelstats.app/search?q=${encodeURIComponent(p.tag)}`;
+        const tag = p.gamertag || '';
+        const platform = p.platform || 'common-gen5';
+        const chelhead = `https://chelhead.com/view-player/${platform}/${encodeURIComponent(tag)}`;
+        const chelstatsSearch = `https://chelstats.app/search?q=${encodeURIComponent(tag)}`;
         return `
           <tr>
-            <td><strong>${escapeHtml(p.tag)}</strong></td>
-            <td>${p.platform === 'common-gen5' ? 'Current Gen' : 'Last Gen'}</td>
+            <td><strong>${escapeHtml(tag)}</strong></td>
+            <td>${platform === 'common-gen5' ? 'Current Gen' : 'Last Gen'}</td>
             ${STATS.map(s => `
               <td>
-                <input type="number" step="0.01" style="width:70px" value="${p.stats?.[s.key] ?? ''}"
+                <input type="number" step="0.01" style="width:70px" value="${p[s.key] ?? ''}"
                        onchange="updateStat('${p.id}', '${s.key}', this.value)" placeholder="–">
               </td>
             `).join('')}
@@ -302,43 +358,8 @@
       renderTable();
     }
 
-    function exportData() {
-      const blob = new Blob([JSON.stringify({ players, weights }, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `chel-scout-${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-    }
-
-    function importData(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          if (data.players) players = data.players;
-          if (data.weights) weights = data.weights;
-          save();
-          renderWeights();
-          renderTable();
-          alert('Imported successfully');
-        } catch (err) {
-          alert('Invalid JSON file');
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    }
-
-    function clearAll() {
-      if (!confirm('Clear every player and reset weights? This cannot be undone (unless you have an export).')) return;
-      players = [];
-      resetWeights(true);
-    }
-
     function escapeHtml(s) {
-      return s.replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]));
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]));
     }
 
     init();
