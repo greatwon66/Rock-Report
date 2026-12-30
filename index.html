@@ -5,84 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chel Scout Dashboard</title>
   <style>
-    :root {
-      --bg: #0f1419;
-      --card: #1a2332;
-      --border: #2d3a4f;
-      --text: #e7ecf3;
-      --muted: #8b9cb3;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --good: #22c55e;
-      --warn: #f59e0b;
-    }
+    :root { --bg:#0f1419; --card:#1a2332; --border:#2d3a4f; --text:#e7ecf3; --muted:#8b9cb3; --accent:#3b82f6; --accent-hover:#2563eb; --good:#22c55e; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    .container { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
-    header { margin-bottom: 1.5rem; }
-    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
-    .subtitle { color: var(--muted); margin: 0; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem;
-      margin-bottom: 1.25rem;
-    }
-    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem; }
-    input, select, button {
-      font: inherit;
-      padding: 0.5rem 0.75rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0f1724;
-      color: var(--text);
-    }
-    input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
-    button {
-      background: var(--accent);
-      border: none;
-      color: white;
-      cursor: pointer;
-      font-weight: 500;
-    }
-    button:hover { background: var(--accent-hover); }
-    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    button.danger { background: #dc2626; }
-    button.small { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 0.6rem 0.5rem; text-align: left; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 500; cursor: pointer; user-select: none; }
-    th:hover { color: var(--text); }
-    tr:hover { background: rgba(59, 130, 246, 0.08); }
-    .score { font-weight: 600; color: var(--good); }
-    .links a { color: var(--accent); text-decoration: none; margin-right: 0.75rem; }
-    .links a:hover { text-decoration: underline; }
-    .weights { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.75rem; }
-    .weight-item { display: flex; flex-direction: column; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-    .empty { text-align: center; padding: 2rem; color: var(--muted); }
-    .status { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
-    @media (max-width: 768px) {
-      .container { padding: 1rem; }
-      table { font-size: 0.8rem; }
-      th, td { padding: 0.4rem 0.25rem; }
-    }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .container { max-width:1400px; margin:0 auto; padding:1.5rem; }
+    header { margin-bottom:1.5rem; }
+    h1 { margin:0 0 .25rem; font-size:1.75rem; }
+    .subtitle { color:var(--muted); margin:0; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.25rem; margin-bottom:1.25rem; }
+    .row { display:flex; gap:.75rem; flex-wrap:wrap; align-items:end; }
+    label { display:block; font-size:.85rem; color:var(--muted); margin-bottom:.25rem; }
+    input,select,button { font:inherit; padding:.5rem .75rem; border-radius:8px; border:1px solid var(--border); background:#0f1724; color:var(--text); }
+    input:focus,select:focus { outline:2px solid var(--accent); border-color:transparent; }
+    button { background:var(--accent); border:none; color:white; cursor:pointer; font-weight:500; }
+    button:hover { background:var(--accent-hover); }
+    button.secondary { background:transparent; border:1px solid var(--border); color:var(--text); }
+    button.danger { background:#dc2626; }
+    button.small { padding:.25rem .5rem; font-size:.8rem; }
+    button:disabled { opacity:.6; cursor:not-allowed; }
+    table { width:100%; border-collapse:collapse; font-size:.9rem; }
+    th,td { padding:.6rem .5rem; text-align:left; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-weight:500; cursor:pointer; user-select:none; }
+    th:hover { color:var(--text); }
+    tr:hover { background:rgba(59,130,246,.08); }
+    .score { font-weight:600; color:var(--good); }
+    .links a { color:var(--accent); text-decoration:none; margin-right:.5rem; }
+    .links a:hover { text-decoration:underline; }
+    .weights { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:.75rem; }
+    .weight-item { display:flex; flex-direction:column; }
+    .muted { color:var(--muted); font-size:.85rem; }
+    .empty { text-align:center; padding:2rem; color:var(--muted); }
+    .status { font-size:.85rem; color:var(--muted); margin-top:.5rem; min-height:1.2em; }
+    @media (max-width:768px) { .container{padding:1rem;} table{font-size:.8rem;} th,td{padding:.4rem .25rem;} }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>Chel Scout Dashboard</h1>
-      <p class="subtitle">Shared database via Google Sheet. Add Xbox / PSN gamertags, link to Chelstats & Chelhead, and rank by your own factors.</p>
+      <p class="subtitle">Shared via Google Sheet. Fetch stats from Chelhead, rank by your factors.</p>
     </header>
 
     <div class="card">
@@ -90,7 +51,7 @@
       <div class="row">
         <div>
           <label>Gamertag</label>
-          <input id="gamertag" type="text" placeholder="e.g. ShelbyGT528" style="min-width: 220px;">
+          <input id="gamertag" type="text" placeholder="e.g. ShelbyGT528" style="min-width:220px;">
         </div>
         <div>
           <label>Platform</label>
@@ -109,15 +70,15 @@
 
     <div class="card">
       <h2 style="margin-top:0">Ranking Weights</h2>
-      <p class="muted">Set how much each stat matters (0 = ignore). Higher = more important. Scores are normalized roughly to 0–100 style. Weights are stored in this browser only.</p>
+      <p class="muted">Weights are saved in this browser only. Higher = more important.</p>
       <div class="weights" id="weights"></div>
-      <div style="margin-top: 1rem;">
+      <div style="margin-top:1rem;">
         <button class="secondary" onclick="resetWeights()">Reset to defaults</button>
       </div>
     </div>
 
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.75rem;">
         <h2 style="margin:0">Your List</h2>
         <button class="secondary" onclick="loadPlayers()">Refresh</button>
       </div>
@@ -129,14 +90,14 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbwEDxPKZ6S9Uc8Cp771SkBN5Nc2D0Dphm_HhQDl4wYuJeA0Mv0Q9fbzga7drie2-YPqHQ/exec";
 
     const STATS = [
-      { key: 'ppg', label: 'Points / Game', defaultWeight: 3 },
-      { key: 'gpg', label: 'Goals / Game', defaultWeight: 2 },
-      { key: 'apg', label: 'Assists / Game', defaultWeight: 1.5 },
-      { key: 'plusminus', label: '+/- per Game', defaultWeight: 1 },
-      { key: 'winpct', label: 'Win %', defaultWeight: 2 },
-      { key: 'ovr', label: 'OVR', defaultWeight: 2.5 },
-      { key: 'hits', label: 'Hits / Game', defaultWeight: 0.5 },
-      { key: 'pim', label: 'PIM / Game', defaultWeight: -0.5 },
+      { key:'ppg', label:'Points / Game', defaultWeight:3 },
+      { key:'gpg', label:'Goals / Game', defaultWeight:2 },
+      { key:'apg', label:'Assists / Game', defaultWeight:1.5 },
+      { key:'plusminus', label:'+/- per Game', defaultWeight:1 },
+      { key:'winpct', label:'Win %', defaultWeight:2 },
+      { key:'ovr', label:'OVR', defaultWeight:2.5 },
+      { key:'hits', label:'Hits / Game', defaultWeight:0.5 },
+      { key:'pim', label:'PIM / Game', defaultWeight:-0.5 },
     ];
 
     let players = [];
@@ -144,9 +105,7 @@
     let sortKey = 'score';
     let sortDir = -1;
 
-    function setStatus(msg) {
-      document.getElementById('status').textContent = msg;
-    }
+    function setStatus(msg) { document.getElementById('status').textContent = msg; }
 
     function init() {
       if (Object.keys(weights).length === 0) resetWeights(false);
@@ -154,9 +113,7 @@
       loadPlayers();
     }
 
-    function saveWeights() {
-      localStorage.setItem('chelWeights', JSON.stringify(weights));
-    }
+    function saveWeights() { localStorage.setItem('chelWeights', JSON.stringify(weights)); }
 
     function resetWeights(saveIt = true) {
       weights = {};
@@ -167,12 +124,10 @@
     }
 
     function renderWeights() {
-      const el = document.getElementById('weights');
-      el.innerHTML = STATS.map(s => `
+      document.getElementById('weights').innerHTML = STATS.map(s => `
         <div class="weight-item">
           <label>${s.label}</label>
-          <input type="number" step="0.1" value="${weights[s.key] ?? 0}"
-                 onchange="updateWeight('${s.key}', this.value)">
+          <input type="number" step="0.1" value="${weights[s.key] ?? 0}" onchange="updateWeight('${s.key}', this.value)">
         </div>
       `).join('');
     }
@@ -183,13 +138,22 @@
       renderTable();
     }
 
+    async function api(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
     async function loadPlayers() {
       setStatus('Loading…');
       try {
         const res = await fetch(API_URL);
         const data = await res.json();
         players = Array.isArray(data) ? data : [];
-        // Normalize numeric fields
         players.forEach(p => {
           STATS.forEach(s => {
             if (p[s.key] !== '' && p[s.key] != null) p[s.key] = parseFloat(p[s.key]);
@@ -199,7 +163,7 @@
         setStatus(players.length + ' players loaded');
         renderTable();
       } catch (err) {
-        setStatus('Error loading data: ' + err.message);
+        setStatus('Error loading: ' + err.message);
         console.error(err);
       }
     }
@@ -215,16 +179,11 @@
       btn.disabled = true;
       setStatus('Adding…');
       try {
-        const player = {
-          id: Date.now().toString(),
-          gamertag: tag,
-          platform
-        };
-        await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' }, // Apps Script prefers this
-          body: JSON.stringify({ action: 'add', player })
+        const result = await api({
+          action: 'add',
+          player: { id: Date.now().toString(), gamertag: tag, platform }
         });
+        if (!result.success) throw new Error(result.error || 'Unknown error');
         document.getElementById('gamertag').value = '';
         await loadPlayers();
         setStatus('Player added');
@@ -239,15 +198,8 @@
       const num = value === '' ? '' : parseFloat(value);
       setStatus('Saving…');
       try {
-        await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({
-            action: 'update',
-            id,
-            updates: { [key]: num }
-          })
-        });
+        const result = await api({ action: 'update', id, updates: { [key]: num } });
+        if (!result.success) throw new Error(result.error || 'Unknown error');
         const p = players.find(x => String(x.id) === String(id));
         if (p) p[key] = num === '' ? null : num;
         setStatus('Saved');
@@ -257,15 +209,39 @@
       }
     }
 
+    async function fetchStats(id) {
+      const p = players.find(x => String(x.id) === String(id));
+      if (!p) return;
+      setStatus('Fetching from Chelhead…');
+      try {
+        const result = await api({
+          action: 'fetchStats',
+          gamertag: p.gamertag,
+          platform: p.platform || 'common-gen5'
+        });
+        if (!result.success) throw new Error(result.error || 'Fetch failed');
+        const stats = result.stats || {};
+        const updates = {};
+        STATS.forEach(s => {
+          if (stats[s.key] != null) updates[s.key] = stats[s.key];
+        });
+        if (Object.keys(updates).length === 0) throw new Error('No stats found on Chelhead');
+        const upd = await api({ action: 'update', id, updates });
+        if (!upd.success) throw new Error(upd.error || 'Update failed');
+        Object.assign(p, updates);
+        setStatus('Stats updated from Chelhead');
+        renderTable();
+      } catch (err) {
+        setStatus('Fetch error: ' + err.message);
+      }
+    }
+
     async function removePlayer(id) {
       if (!confirm('Remove this player?')) return;
       setStatus('Deleting…');
       try {
-        await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({ action: 'delete', id })
-        });
+        const result = await api({ action: 'delete', id });
+        if (!result.success) throw new Error(result.error || 'Unknown error');
         await loadPlayers();
         setStatus('Deleted');
       } catch (err) {
@@ -274,16 +250,13 @@
     }
 
     function calcScore(p) {
-      let total = 0;
-      let weightSum = 0;
+      let total = 0, weightSum = 0;
       STATS.forEach(s => {
         const w = weights[s.key] || 0;
         if (w === 0) return;
         const val = p[s.key];
         if (val == null || isNaN(val)) return;
-        let norm = val;
-        if (s.key === 'winpct' || s.key === 'ovr') norm = val;
-        else norm = val * 20;
+        let norm = (s.key === 'winpct' || s.key === 'ovr') ? val : val * 20;
         total += norm * w;
         weightSum += Math.abs(w);
       });
@@ -296,59 +269,43 @@
         container.innerHTML = '<div class="empty">No players yet. Add a gamertag above.</div>';
         return;
       }
-
       const sorted = [...players].sort((a, b) => {
         let va, vb;
-        if (sortKey === 'score') {
-          va = calcScore(a);
-          vb = calcScore(b);
-        } else if (sortKey === 'gamertag') {
-          va = (a.gamertag || '').toLowerCase();
-          vb = (b.gamertag || '').toLowerCase();
-        } else {
-          va = a[sortKey] ?? -Infinity;
-          vb = b[sortKey] ?? -Infinity;
-        }
-        if (va < vb) return sortDir;
-        if (va > vb) return -sortDir;
-        return 0;
+        if (sortKey === 'score') { va = calcScore(a); vb = calcScore(b); }
+        else if (sortKey === 'gamertag') { va = (a.gamertag || '').toLowerCase(); vb = (b.gamertag || '').toLowerCase(); }
+        else { va = a[sortKey] ?? -Infinity; vb = b[sortKey] ?? -Infinity; }
+        return va < vb ? sortDir : va > vb ? -sortDir : 0;
       });
-
       const headers = `
         <th onclick="setSort('gamertag')">Gamertag</th>
         <th>Platform</th>
         ${STATS.map(s => `<th onclick="setSort('${s.key}')">${s.label}</th>`).join('')}
         <th onclick="setSort('score')">Custom Score</th>
-        <th>Links</th>
-        <th></th>
-      `;
-
+        <th>Links / Actions</th>
+        <th></th>`;
       const rows = sorted.map(p => {
         const score = calcScore(p).toFixed(1);
         const tag = p.gamertag || '';
         const platform = p.platform || 'common-gen5';
         const chelhead = `https://chelhead.com/view-player/${platform}/${encodeURIComponent(tag)}`;
-        const chelstatsSearch = `https://chelstats.app/search?q=${encodeURIComponent(tag)}`;
+        const chelstats = `https://chelstats.app/search?q=${encodeURIComponent(tag)}`;
         return `
           <tr>
             <td><strong>${escapeHtml(tag)}</strong></td>
             <td>${platform === 'common-gen5' ? 'Current Gen' : 'Last Gen'}</td>
             ${STATS.map(s => `
-              <td>
-                <input type="number" step="0.01" style="width:70px" value="${p[s.key] ?? ''}"
-                       onchange="updateStat('${p.id}', '${s.key}', this.value)" placeholder="–">
-              </td>
+              <td><input type="number" step="0.01" style="width:70px" value="${p[s.key] ?? ''}"
+                         onchange="updateStat('${p.id}', '${s.key}', this.value)" placeholder="–"></td>
             `).join('')}
             <td class="score">${score}</td>
             <td class="links">
-              <a href="${chelhead}" target="_blank" rel="noopener">Chelhead</a>
-              <a href="${chelstatsSearch}" target="_blank" rel="noopener">Chelstats</a>
+              <a href="${chelhead}" target="_blank">Chelhead</a>
+              <a href="${chelstats}" target="_blank">Chelstats</a>
+              <button class="small" onclick="fetchStats('${p.id}')">Fetch Stats</button>
             </td>
             <td><button class="small danger" onclick="removePlayer('${p.id}')">×</button></td>
-          </tr>
-        `;
+          </tr>`;
       }).join('');
-
       container.innerHTML = `<table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
     }
 
