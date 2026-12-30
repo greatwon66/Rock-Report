@@ -292,11 +292,8 @@
       players = data.map(fromRow).filter((player) => player.id && player.gamertag);
       render();
     }
-    async function lookup(gamertag, club, platform) {
-      const result = await api({ action: "lookup", gamertag, club, platform });
-      if (!result || result.success === false) throw new Error((result && result.error) || "EA lookup failed.");
-      if (!result.stats) throw new Error("EA's stat line was incomplete.");
-      return result;
+    async function lookup() {
+      throw new Error("GitHub Pages can't reach EA. The sheet script sits on that call for 6 minutes, and those runs can't be cancelled. Add and refresh on the hosted Scouting Board. This page only shows the sheet.");
     }
     async function savePulled(id, pulled) {
       const result = await api({ action: "update", id, updates: sheetUpdates(pulled) });
