@@ -5,6 +5,12 @@ const EA_HEADERS = {
   "Accept-Language": "en-US,en;q=0.9",
   Origin: "https://www.ea.com",
   Referer: "https://www.ea.com/",
+  "sec-ch-ua": '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"',
+  "sec-ch-ua-mobile": "?0",
+  "sec-ch-ua-platform": '"Windows"',
+  "sec-fetch-dest": "empty",
+  "sec-fetch-mode": "cors",
+  "sec-fetch-site": "same-site",
 };
 
 const LINE_KEYS = [
