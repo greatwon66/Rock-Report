@@ -35,7 +35,7 @@
     .weight-item { display:flex; flex-direction:column; }
     .muted { color:var(--muted); font-size:.85rem; }
     .empty { text-align:center; padding:2rem; color:var(--muted); }
-    .status { font-size:.85rem; color:var(--muted); margin-top:.5rem; min-height:1.2em; white-space:pre-wrap; }
+    .status { font-size:.85rem; color:var(--muted); margin-top:.5rem; min-height:1.2em; white-space:pre-wrap; background:#0f1724; padding:.5rem; border-radius:6px; }
     @media (max-width:768px) { .container{padding:1rem;} table{font-size:.8rem;} th,td{padding:.4rem .25rem;} }
   </style>
 </head>
@@ -65,7 +65,7 @@
           <button id="addBtn" onclick="addPlayer()">Add Player</button>
         </div>
       </div>
-      <div id="status" class="status"></div>
+      <div id="status" class="status">Ready</div>
     </div>
 
     <div class="card">
@@ -105,7 +105,11 @@
     let sortKey = 'score';
     let sortDir = -1;
 
-    function setStatus(msg) { document.getElementById('status').textContent = msg; }
+    function setStatus(msg) { 
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      console.log('STATUS:', msg);
+    }
 
     function init() {
       if (Object.keys(weights).length === 0) resetWeights(false);
@@ -139,13 +143,23 @@
     }
 
     async function api(payload) {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      return res.json();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        clearTimeout(timeout);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } catch (err) {
+        clearTimeout(timeout);
+        throw err;
+      }
     }
 
     async function loadPlayers() {
@@ -212,15 +226,14 @@
     async function fetchStats(id) {
       const p = players.find(x => String(x.id) === String(id));
       if (!p) return;
-      setStatus('Fetching from Chelhead…');
+      setStatus('Starting fetch for ' + p.gamertag + '...');
       try {
         const result = await api({
           action: 'fetchStats',
           gamertag: p.gamertag,
           platform: p.platform || 'common-gen5'
         });
-        // Show full response for debugging
-        setStatus(JSON.stringify(result, null, 2));
+        setStatus('Got response:\n' + JSON.stringify(result, null, 2));
         if (!result.success) return;
         const stats = result.stats || {};
         const updates = {};
@@ -228,16 +241,17 @@
           if (stats[s.key] != null) updates[s.key] = stats[s.key];
         });
         if (Object.keys(updates).length === 0) {
-          setStatus('No stats parsed. Full response above.\n\n' + JSON.stringify(result, null, 2));
+          setStatus('No stats parsed. Full response:\n' + JSON.stringify(result, null, 2));
           return;
         }
+        setStatus('Updating sheet...');
         const upd = await api({ action: 'update', id, updates });
         if (!upd.success) throw new Error(upd.error || 'Update failed');
         Object.assign(p, updates);
-        setStatus('Stats updated!\n\n' + JSON.stringify(stats, null, 2));
+        setStatus('Stats updated!\n' + JSON.stringify(stats, null, 2));
         renderTable();
       } catch (err) {
-        setStatus('Fetch error: ' + err.message);
+        setStatus('Fetch error: ' + (err.name === 'AbortError' ? 'Timeout (20s)' : err.message));
       }
     }
 
